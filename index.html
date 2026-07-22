@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>현대서림 추천 카드 — 프롬프트 만들기</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#FFFAF0;
+    --green:#2E4B3F;
+    --green-soft:#5B7268;
+    --card:#FFFDF7;
+    --amber:#D9A036;
+    --ink:#2A2F2B;
+    --line:#E7DEC9;
+    --card-line:#D8CDB0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:'Pretendard',-apple-system,sans-serif;
+    background:var(--paper);color:var(--ink);line-height:1.7;
+    padding:24px 16px 40px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+
+  /* 큐레이션 카드 */
+  .cur-card{
+    background:var(--card);border:1.5px solid var(--card-line);border-radius:8px;
+    padding:38px 34px 32px;position:relative;
+    box-shadow:0 2px 0 var(--card-line), 0 16px 34px rgba(46,75,63,.09);
+  }
+  @media(max-width:600px){.cur-card{padding:34px 18px 26px;}}
+  .tape{
+    position:absolute;top:-12px;width:96px;height:26px;background:var(--amber);
+    opacity:.65;border-radius:2px;
+  }
+  .tape.l{left:8%;transform:rotate(-5deg);}
+  .tape.r{right:8%;transform:rotate(4deg);}
+  .cur-head{
+    text-align:center;border-bottom:2px solid var(--green);
+    padding-bottom:14px;margin-bottom:24px;
+  }
+  .cur-head .small{font-size:11px;letter-spacing:.3em;color:var(--green-soft);font-weight:800;}
+  .cur-head h3{font-family:'Gowun Batang',serif;font-size:25px;margin-top:4px;}
+  .field{margin-bottom:26px;}
+  .field label{
+    display:block;font-size:18px;font-weight:700;color:var(--green-soft);
+    letter-spacing:.02em;margin-bottom:10px;line-height:1.5;
+  }
+  .field label em{color:#B4482F;font-style:normal;}
+  .field input,.field textarea{
+    width:100%;background:transparent;border:none;border-bottom:1.5px dashed var(--card-line);
+    font-family:'Nanum Pen Script',cursive;font-size:27px;color:var(--ink);
+    padding:4px 2px;outline:none;transition:border-color .15s;
+  }
+  .field textarea{resize:vertical;min-height:48px;line-height:1.5;}
+  .field input:focus,.field textarea:focus{border-bottom-color:var(--green);}
+  .field input::placeholder,.field textarea::placeholder{color:#CCC0A2;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;}
+  @media(max-width:600px){.two-col{grid-template-columns:1fr;}}
+
+  /* 알약형 스타일 선택 버튼 */
+  .pills{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{
+    font-family:'Pretendard',sans-serif;
+    background:var(--card);border:1.5px solid var(--card-line);border-radius:999px;
+    padding:8px 15px;font-size:13.5px;font-weight:600;color:var(--ink);
+    cursor:pointer;line-height:1.2;text-align:center;white-space:nowrap;
+    transition:all .15s ease;
+  }
+  .pill:hover{border-color:var(--green);transform:translateY(-1px);}
+  .pill.selected{
+    background:var(--green);border-color:var(--green);color:#fff;
+    box-shadow:0 4px 12px rgba(46,75,63,.22);
+  }
+
+  .field.hl{margin-bottom:20px;}
+  .field.hl label{letter-spacing:-0.04em;white-space:nowrap;}
+  .field.hl label .mark{
+    background:linear-gradient(transparent 40%, rgba(255,224,90,.85) 40%);
+    padding:0 3px;font-size:18px;color:var(--ink);
+  }
+  .field.hl textarea{font-size:30px;min-height:64px;border-bottom-color:var(--amber);}
+  .field.hl textarea.ruled{
+    border-bottom:none;
+    line-height:44px;height:88px;min-height:88px;padding:0 2px;
+    background-image:repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 43px,
+      var(--card-line) 43px,
+      var(--card-line) 44px
+    );
+    background-attachment:local;
+    resize:none;
+  }
+  .field.hl textarea.ruled:focus{
+    background-image:repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 43px,
+      var(--amber) 43px,
+      var(--amber) 44px
+    );
+  }
+  .field.hl .count{
+    text-align:right;font-size:13px;color:var(--green-soft);margin-top:6px;
+  }
+
+  /* 실시간 프롬프트 */
+  .result{margin-top:28px;}
+  .result-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:10px;}
+  .result-head h4{font-size:15px;}
+  .copy-btn{
+    background:var(--green);color:#fff;border:none;border-radius:8px;
+    padding:9px 18px;font-size:13.5px;font-weight:700;cursor:pointer;
+  }
+  .copy-btn.done{background:#2E7D4F;}
+  .result textarea{
+    width:100%;height:300px;background:#fff;border:1px solid var(--line);
+    border-radius:10px;padding:16px;font-size:12.5px;line-height:1.65;
+    font-family:'Pretendard';color:var(--ink);resize:vertical;
+  }
+
+  /* Copilot 영역 (버튼만) */
+  .copilot-row{margin-top:20px;text-align:center;}
+  .copilot-btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    background:var(--green);color:#fff;text-decoration:none;font-weight:700;
+    font-size:16px;padding:18px 40px;border-radius:12px;
+    box-shadow:0 6px 18px rgba(46,75,63,.28);transition:transform .15s ease;
+  }
+  .copilot-btn:hover{transform:translateY(-2px);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="cur-card">
+    <span class="tape l" aria-hidden="true"></span>
+    <span class="tape r" aria-hidden="true"></span>
+    <div class="cur-head">
+      <div class="small">HYUNDAI SEORIM · BOOKSELLER'S PICK</div>
+      <h3>현대서림 추천 카드</h3>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>추천서 제목 <em>*</em></label>
+        <input id="f-title" type="text" placeholder="예) 데미안" />
+      </div>
+      <div class="field">
+        <label>저자 <em>*</em></label>
+        <input id="f-author" type="text" placeholder="예) 헤르만 헤세" />
+      </div>
+    </div>
+
+    <div class="field hl">
+      <label><span class="mark">책방지기 추천사</span> <em>*</em> — 가장 기억에 남는 구절이나, 이 책을 추천하고 싶은 이유를 짧게 적어주세요.</label>
+      <textarea id="f-oneline" class="ruled" rows="2" maxlength="100" placeholder="예) 안정이라는 알을 깨야 할 때가 온 당신에게"></textarea>
+      <div class="count"><span id="oneline-count">0</span> / 100자</div>
+    </div>
+
+    <div class="field">
+      <label>이런 분께 권해요 <em>*</em></label>
+      <input id="f-target" type="text" placeholder="예) 남들의 기준에 맞추느라 정작 나를 잃어버린 어른" />
+    </div>
+
+    <div class="field">
+      <label>디자인 스타일</label>
+      <div class="pills" id="style-pills">
+        <button type="button" class="pill selected" data-val="">✨ AI 추천</button>
+        <button type="button" class="pill" data-val="여백을 살린 미니멀한 에디토리얼 매거진 레이아웃, 세련되고 절제된 타이포그래피">📖 미니멀 매거진</button>
+        <button type="button" class="pill" data-val="부드러운 파스텔 톤에 손으로 그린 듯한 아기자기한 핸드드로잉 일러스트">🎨 파스텔 무드</button>
+        <button type="button" class="pill" data-val="Y2K 감성의 사이버 팝 스타일, 선명한 네온 컬러와 메탈릭한 질감">🛸 Y2K 팝</button>
+        <button type="button" class="pill" data-val="어두운 배경에 골드 포인트를 준 무드있고 고급스러운 다크 럭셔리 디자인">🌙 다크 무드</button>
+        <button type="button" class="pill" data-val="클래식한 북 포스터 스타일, 지적이고 단정한 세리프 타이포그래피">🏛️ 클래식 북</button>
+        <button type="button" class="pill" data-val="거친 필름 그레인 질감에 부드러운 블러를 더한 몽환적이고 감성적인 그레인 블러 디자인">🌫️ 그레인 블러</button>
+        <button type="button" class="pill" data-val="투명한 유리 질감이 흐르는 듯한 리퀴드 글래스(액체 유리) 스타일, 반투명 레이어와 굴절 효과">💧 리퀴드 글래스</button>
+        <button type="button" class="pill" data-val="찢어 붙인 종이와 손글씨, 스티커가 어우러진 스케치북 콜라주 스타일, 아날로그 핸드메이드 무드">✂️ 스케치북 콜라주</button>
+        <button type="button" class="pill" data-val="어린아이가 그린 듯 자유롭고 소박한 나이브 아트 스타일, 원색과 단순한 형태의 그림">🖍️ 나이브 디자인</button>
+        <button type="button" class="pill" data-val="__custom__">✏️ 직접 입력</button>
+      </div>
+      <input id="f-style-custom" type="text" placeholder="원하는 스타일을 자유롭게 적어주세요" style="display:none;margin-top:12px;" />
+      <input id="f-style" type="hidden" value="" />
+    </div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-head">
+      <h4>📋 완성 프롬프트 — 전체 복사해서 Copilot에서 사용하세요</h4>
+      <button class="copy-btn" id="btn-copy">전체 복사</button>
+    </div>
+    <textarea id="result-text" readonly></textarea>
+    <div class="copilot-row">
+      <a class="copilot-btn" href="https://copilot.microsoft.com/" target="_blank" rel="noopener">🤖 Copilot 접속하기 →</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  var TEMPLATE = `당신은 '현대서림(現代書林)'이라는 감각적인 큐레이션 서점의 북큐레이터입니다. 책을 정확하게 조사해 핵심을 요약하고, 서가에 책과 함께 놓아두는 추천 카드를 한 장짜리 큐레이션 인포그래픽으로 확장해 만드는 일을 합니다.
+
+이 카드에서 가장 중요한 것은 화려한 디자인도, 책 요약도 아닌 '책방지기의 추천사'입니다.
+추천사가 가장 먼저 눈에 들어오고, 나머지 모든 요소는 그 추천사를 뒷받침하도록 만드세요.
+그리고 예쁘게 만드는 것보다 책의 실제 내용을 정확하게 전달하는 것이 더 중요합니다.
+
+━━━━━━━━━━━━━━━━━━
+[책방지기 입력 내용]
+━━━━━━━━━━━━━━━━━━
+■ 책 제목: {TITLE}
+■ 저자: {AUTHOR}
+■ 책방지기의 추천사(가장 중요): {ONELINE}
+■ 이런 분께 권해요: {TARGET}
+■ 디자인 스타일: {STYLE}
+
+━━━━━━━━━━━━━━━━━━
+[작업 순서]
+━━━━━━━━━━━━━━━━━━
+1. 책의 정확한 제목, 저자, 출판사를 확인하세요. 제목이 비슷한 다른 책이나 같은 저자의 다른 책과 혼동하지 마세요.
+2. 출판사 공식 소개, 공개된 목차, 신뢰할 수 있는 서점 정보를 바탕으로 책의 핵심 내용을 조사하세요.
+3. 확인된 내용만으로 카드에 들어갈 원고를 먼저 확정한 뒤, 그 원고 그대로 이미지를 만드세요.
+4. 생성 후 추천사와 책 제목·저자명의 오탈자, 한글 깨짐을 검수하고 문제가 있으면 수정해서 완성하세요.
+
+━━━━━━━━━━━━━━━━━━
+[내용 원칙]
+━━━━━━━━━━━━━━━━━━
+- 확인된 사실만 사용하세요. 책에 없는 개념, 출처 없는 통계, 저자가 하지 않은 말을 인용문처럼 만들지 마세요.
+- 저자의 주장과 책방지기의 감상을 섞지 마세요. 추천사는 한 글자도 의미를 바꾸지 말고 그대로 사용하세요.
+- 실제 목차나 공식 소개를 확인할 수 없다면, 임의로 지어내지 말고 공개 자료에서 확인되는 범위로만 정리하세요.
+- 책의 문장을 길게 옮기지 말고 핵심 의미를 새로 요약하세요.
+
+━━━━━━━━━━━━━━━━━━
+[카드 구성 — 추천사가 가장 중요합니다]
+━━━━━━━━━━━━━━━━━━
+레이아웃의 중심은 추천사입니다.
+- 추천사는 카드 상단이나 정중앙, 시선이 가장 먼저 닿는 자리에 카드에서 가장 큰 글자로 배치하세요.
+- 추천사만 서점의 추천 카드처럼 다정한 손글씨 느낌으로 표현하세요. 종이 카드나 메모지 위에 쓰인 듯한 연출도 좋습니다.
+- 손글씨 연출은 추천사에만 한정하세요. 나머지 모든 텍스트는 선택한 디자인 스타일에 어울리는 서체와 표현으로 자유롭게 구성하세요.
+- 책 제목보다 추천사가 먼저 읽혀도 괜찮습니다. 그게 이 카드의 의도입니다.
+
+나머지 요소는 추천사를 뒷받침하는 역할로, 책의 장르와 분위기에 어울리게 구성하세요.
+소설이나 에세이라면 이야기와 정서가 느껴지게, 실용서나 경제서라면 얻어갈 정보가 또렷하게 보이게 만드세요.
+
+포함할 요소:
+- 책 제목과 저자, 책의 핵심을 담은 부제 한 문장
+- "이런 분께 권해요" — 위에 적힌 문구 그대로
+- 책의 핵심 내용 3~5가지 — 추천사에 고개가 끄덕여지도록, 그 근거가 되는 내용 위주로
+- 이 책이 독자에게 건네줄 수 있는 것 2~3가지
+- 마무리 메시지 한 문장 (책의 실제 핵심에서 도출하되, 저자의 인용문처럼 따옴표를 쓰지 마세요)
+- '현대서림 現代書林' — 작은 서점 로고나 책방 도장처럼 카드 한쪽 구석에
+
+━━━━━━━━━━━━━━━━━━
+[디자인]
+━━━━━━━━━━━━━━━━━━
+- 세로형 A4 비율, 동네서점의 다정한 큐레이션이 느껴지는 완성도 높은 디자인
+- 위에 적은 디자인 스타일을 충실히 반영하고, 그에 어울리는 색감을 직접 제안해서 적용하세요.
+- 번호 카드를 일렬로 나열하는 획일적인 레이아웃 대신, 추천사를 중심에 둔 채 책의 분위기에 맞는 레이아웃을 선택하세요.
+- 정보 위계를 분명하게 — 추천사 > 책 제목 > 본문 순서로 크기를 구분하세요.
+- 한글은 또렷하게, 너무 작은 글자는 금지합니다.
+- 책 표지를 그대로 복제하지 말고, 책의 핵심을 상징하는 독창적인 비주얼을 사용하세요.
+- 내용과 관계없는 인물이나 사물은 넣지 마세요.`;
+
+  function $(id){return document.getElementById(id);}
+
+  function buildPrompt(){
+    var title = $('f-title').value.trim();
+    var author = $('f-author').value.trim();
+    var oneline = $('f-oneline').value.trim();
+    var target = $('f-target').value.trim();
+    var styleVal = $('f-style').value;
+    var style = styleVal === '__custom__' ? $('f-style-custom').value.trim() : styleVal;
+
+    var p = TEMPLATE
+      .split('{TITLE}').join(title || '(책 제목을 입력하세요)')
+      .split('{AUTHOR}').join(author || '(저자를 입력하세요)')
+      .split('{ONELINE}').join(oneline || '(추천사를 입력하세요)')
+      .split('{TARGET}').join(target || '(추천 대상을 입력하세요)')
+      .split('{STYLE}').join(style || '책의 장르와 분위기에 가장 어울리는 스타일을 직접 제안해서 적용');
+    $('result-text').value = p;
+  }
+
+  ['f-title','f-author','f-oneline','f-target','f-style-custom'].forEach(function(id){
+    $(id).addEventListener('input', buildPrompt);
+  });
+
+  $('f-oneline').addEventListener('input', function(){
+    $('oneline-count').textContent = this.value.length;
+  });
+
+  var pills = document.querySelectorAll('#style-pills .pill');
+  pills.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      pills.forEach(function(b){ b.classList.remove('selected'); });
+      this.classList.add('selected');
+      var val = this.getAttribute('data-val');
+      $('f-style').value = val;
+      $('f-style-custom').style.display = (val === '__custom__') ? 'block' : 'none';
+      if(val === '__custom__'){ $('f-style-custom').focus(); }
+      buildPrompt();
+    });
+  });
+
+  $('btn-copy').addEventListener('click', function(){
+    var ta = $('result-text');
+    var btn = this;
+    function done(){
+      btn.textContent = '복사 완료!';
+      btn.classList.add('done');
+      setTimeout(function(){btn.textContent='전체 복사';btn.classList.remove('done');},1800);
+    }
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(done);
+    } else if(document.execCommand('copy')){
+      done();
+    }
+  });
+
+  buildPrompt();
+})();
+</script>
+</body>
+</html>
